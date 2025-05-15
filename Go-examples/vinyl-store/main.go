@@ -2,20 +2,24 @@ package main
 
 import (
 	"log"
-	"github.com/gin-gonic/gin"
+	"vinyl-store/config"
 	"vinyl-store/handlers"
+
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
 	// Configuración del router
 	router := gin.Default()
+	config.InitDB()
+	config.DB.AutoMigrate()
 
 	// Endpoints
-	router.GET("/albums", handlers.GetAllAlbums)
-	router.GET("/albums/:id", handlers.GetAlbumByID)
-	router.POST("/albums", handlers.AddAlbum)
-	router.PUT("/albums/:id", handlers.UpdateAlbum)
-	router.DELETE("/albums/:id", handlers.DeleteAlbum)
+	router.GET("/albums", handlers.GetAlbums)
+	router.GET("/albums/:id", handlers.GetAlbumsById)
+	router.POST("/albums", handlers.PostAlbums)
+	router.PUT("/albums/:id", handlers.PutAlbumById)
+	router.DELETE("/albums/:id", handlers.DeleteById)
 
 	// Iniciar el servidor en el puerto 80
 	if err := router.Run(":80"); err != nil {

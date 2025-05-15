@@ -2,63 +2,75 @@ package handlers
 
 import (
 	"net/http"
-	"github.com/gin-gonic/gin"
-	"vinyl-store/albums"
+	"vinyl-store/config"
 	"vinyl-store/models"
-	"github.com/google/uuid"
+
+	"github.com/gin-gonic/gin"
 )
 
-// Obtener todos los álbumes
-func GetAllAlbums(c *gin.Context) {
-	albumList := albums.GetAllAlbums()
-	c.JSON(http.StatusOK, albumList)
+func GetAlbums(ctx *gin.Context) {
+	var albums []models.Album
+	config.DB.Find(&albums)
+	ctx.IndentedJSON(http.StatusOK, albums)
+
 }
 
-// Obtener un álbum específico por ID
-func GetAlbumByID(c *gin.Context) {
-	id := c.Param("id")
-	album := albums.GetAlbumByID(id)
-	if album == nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Álbum no encontrado"})
-		return
-	}
-	c.JSON(http.StatusOK, album)
-}
-
-// Agregar un nuevo álbum
-func AddAlbum(c *gin.Context) {
+func PostAlbums(ctx *gin.Context) {
 	var newAlbum models.Album
-	if err := c.ShouldBindJSON(&newAlbum); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Error al leer datos"})
+	if err := ctx.BindJSON(&newAlbum); err != nil {
 		return
 	}
-	newAlbum.ID = uuid.New().String() // Generar un ID único
-	albums.AddAlbum(newAlbum)
-	c.JSON(http.StatusCreated, newAlbum)
+	config.DB.Create(&newAlbum)
+	ctx.IndentedJSON(http.StatusCreated, newAlbum)
 }
 
-// Actualizar un álbum
-func UpdateAlbum(c *gin.Context) {
-	id := c.Param("id")
-	var updatedAlbum models.Album
-	if err := c.ShouldBindJSON(&updatedAlbum); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Error al leer datos"})
+func GetAlbumsById(ctx *gin.Context) {
+	id := ctx.Param("id")
+	var album models.Album
+
+	result := config.DB.First(&album, "id = ?", id)
+	if result.Error != nil {
+		ctx.IndentedJSON(http.StatusNotFound, gin.H{"messge": "album no encontrado"})
 		return
 	}
-	updatedAlbum.ID = id
-	if !albums.UpdateAlbum(id, updatedAlbum) {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Álbum no encontrado"})
-		return
-	}
-	c.JSON(http.StatusOK, updatedAlbum)
+	ctx.IndentedJSON(http.StatusOK, album)
 }
 
-// Eliminar un álbum
-func DeleteAlbum(c *gin.Context) {
-	id := c.Param("id")
-	if !albums.DeleteAlbum(id) {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Álbum no encontrado"})
+func PutAlbumById(ctx *gin.Context) {
+	id := ctx.Param("id")
+	var modifyAlbum models.Album
+	var album models.Album
+
+	result := config.DB.First(&album, "id = ?", id)
+	if result.Error != nil {
+		ctx.IndentedJSON(http.StatusNotFound, gin.H{"messge": "album no encontrado"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Álbum eliminado"})
+
+	if err := ctx.BindJSON(&modifyAlbum); err != nil {
+		ctx.IndentedJSON(http.StatusNotFound, gin.H{"message": "datos incorrectos"})
+		return
+	}
+
+	album.Title = modifyAlbum.Title
+	album.Title = modifyAlbum.Title
+	album.Title = modifyAlbum.Title
+	album.Price = modifyAlbum.Price
+	album.Year = modifyAlbum.Year
+
+	config.DB.Save(&album)
+	ctx.IndentedJSON(http.StatusOK, album)
+}
+
+func DeleteById(ctx *gin.Context) {
+	id := ctx.Param("id")
+
+	result := config.DB.Delete(&models.Album{}, "id = ?", id)
+
+	if result.RowsAffected == 0 {
+		ctx.IndentedJSON(http.StatusNotFound, gin.H{"message": "album no encontrado"})
+		return
+	}
+	ctx.IndentedJSON(http.StatusOK, gin.H{"message": "album eliminado"})
+	return
 }
